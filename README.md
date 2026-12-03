@@ -4,7 +4,7 @@
 
 > **English**: A host-side orchestrator for DSH agent teams. It injects a 12-section orchestration law (a 〇 pre-classification, the reversibility-based channel rule in §1–§2, and the naming rule in §7) into every turn and backs it with a **mark-driven, three-tier** tool gate: with no 【并行】(parallel) mark a turn has no dispatch requirement; with N 【并行】 marks it must fully dispatch N routes within the same step; a first todo marked 【不可拆·单步】(atomic) or 【独立完成】(done-solo) is exempt. Member reuse is enforced by re-scanning `list_agents` before any new spawn, while any step that dispatches 2+ routes must keep a task board, so parallel dispatch, task-board traceability and member reuse become the default in any preset and any session. Adapts DSH kernel 0.2.2-rc.2.
 
-> 🔴 **内核适配（重要 · 只适配最新内核）**：**本版 v1.5.14 只适配「最新内核」（DSH `>= 0.2.2-rc.2`）** —— 这一代内核已把「智能体团队」收编进核心工具集：建成员只剩 `subagent`（可带 `agent_preset` 选预设、跑完以 `inactive` 成员身份留在 `list_agents` 里、可随时 `send_message` 唤醒续聊、**跨重启留存**），`spawn_teammate` 不再对外暴露，也不再要求「团队满 16 人才准派无预设子代理」。
+> 🔴 **内核适配（重要 · 只适配最新内核）**：**本版 v1.5.15 只适配「最新内核」（DSH `>= 0.2.2-rc.2`）** —— 这一代内核已把「智能体团队」收编进核心工具集：建成员只剩 `subagent`（可带 `agent_preset` 选预设、跑完以 `inactive` 成员身份留在 `list_agents` 里、可随时 `send_message` 唤醒续聊、**跨重启留存**），`spawn_teammate` 不再对外暴露，也不再要求「团队满 16 人才准派无预设子代理」。
 >
 > **旧内核（`spawn_teammate` 时代，如 `0.2.2-rc.1`）请用 v1.5.10**，不要装本版 —— 本版的注入词按「`subagent` 是唯一建成员入口」重写，在旧内核上会指向不存在的工具。
 >
