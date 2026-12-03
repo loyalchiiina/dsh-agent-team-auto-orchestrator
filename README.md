@@ -1,14 +1,14 @@
 # dsh-agent-team-auto-orchestrator
 
-> **功能描述**：DSH 智能体团队编排器——宿主端每轮常驻注入 12 节「智能体团队编排方法论」（〇、先判，再动手 / 一、要不要交出去：两条判据 / 二、交给谁：看「能不能反悔」 / 三、选谁做：判三件事，顺序不能换 / 四、拆了就同时发 / 五、先派给有空的人 / 六、我只做四件事 / 七、名字要能点名 / 八、跨会话要能接上 / 九、任务板：派了活就要留痕 / 十、预设路由 / 十一、工具层有一道硬门（执行保障，不改变上面的方法）），再加一层计数式工具硬门（标记驱动三档：不标【并行】就不要求派活；标了 N 路就必须在同一步里真发满 N 路；首条标【不可拆·单步】或【独立完成】即免派），让「并行派活 + 成员复用 + 跨重启才按批次建板」成为任何预设、任何会话的默认行为。适配 DSH 内核 0.2.2-rc.2。
+> **功能描述**：DSH 智能体团队编排器——宿主端每轮常驻注入 9 节「智能体团队编排方法论」（〇 判定 / 一 委派判据 / 二 成员（子代理即成员，同一对象） / 三 成员池算法 / 四 路数与发出 / 五 本会话职责 / 六 任务板 / 七 预设路由 / 八 工具层门禁），再加一层计数式工具硬门（标记驱动三档：不标【并行】就不要求派活；标了 N 路就必须在同一步里真发满 N 路；首条标【不可拆·单步】或【独立完成】即免派），让「并行派活 + 成员复用 + 跨重启才按批次建板」成为任何预设、任何会话的默认行为。**适配最新 DSH 内核 `0.2.3-alpha.2`**（`engines.dsh` 要求 `>= 0.2.2-rc.2`，向下覆盖）。
 
-> **English**: A host-side orchestrator for DSH agent teams. It injects a 12-section orchestration law (a 〇 pre-classification, the reversibility-based channel rule in §1–§2, and the naming rule in §7) into every turn and backs it with a **mark-driven, three-tier** tool gate: with no 【并行】(parallel) mark a turn has no dispatch requirement; with N 【并行】 marks it must fully dispatch N routes within the same step; a first todo marked 【不可拆·单步】(atomic) or 【独立完成】(done-solo) is exempt. Member reuse is enforced by re-scanning `list_agents` before any new spawn, while any step that dispatches 2+ routes must keep a task board, so parallel dispatch, task-board traceability and member reuse become the default in any preset and any session. Adapts DSH kernel 0.2.2-rc.2.
+> **English**: A host-side orchestrator for DSH agent teams. It injects a 9-section orchestration law (〇 classification, §1 dispatch criteria, §2 members, §3 member-pool algorithm, §4 route count and dispatch, §5 lead duties, §6 task board, §7 preset routing, §8 tool gate) into every turn and backs it with a **mark-driven, three-tier** tool gate: with no 【并行】(parallel) mark a turn has no dispatch requirement; with N 【并行】 marks it must fully dispatch N routes within the same step; a first todo marked 【不可拆·单步】(atomic) or 【独立完成】(done-solo) is exempt. Member reuse is enforced by re-scanning `list_agents` before any new spawn, while any step that dispatches 2+ routes must keep a task board, so parallel dispatch, task-board traceability and member reuse become the default in any preset and any session. **Adapts the latest DSH kernel `0.2.3-alpha.2`** (`engines.dsh` requires `>= 0.2.2-rc.2`, so it covers down-level kernels too).
 
-> 🔴 **内核适配（重要 · 只适配最新内核）**：**本版 v1.5.15 只适配「最新内核」（DSH `>= 0.2.2-rc.2`）** —— 这一代内核已把「智能体团队」收编进核心工具集：建成员只剩 `subagent`（可带 `agent_preset` 选预设、跑完以 `inactive` 成员身份留在 `list_agents` 里、可随时 `send_message` 唤醒续聊、**跨重启留存**），`spawn_teammate` 不再对外暴露，也不再要求「团队满 16 人才准派无预设子代理」。
+> 🔴 **内核适配（重要 · 只适配最新内核）**：**本版 v1.5.18 实测适配最新内核 `0.2.3-alpha.2`（要求 DSH `>= 0.2.2-rc.2`）** —— 这一代内核已把「智能体团队」收编进核心工具集：建成员只剩 `subagent`（可带 `agent_preset` 选预设、跑完以 `inactive` 成员身份留在 `list_agents` 里、可随时 `send_message` 唤醒续聊、**跨重启留存**），`spawn_teammate` 不再对外暴露，也不再要求「团队满 16 人才准派无预设子代理」。
 >
 > **旧内核（`spawn_teammate` 时代，如 `0.2.2-rc.1`）请用 v1.5.10**，不要装本版 —— 本版的注入词按「`subagent` 是唯一建成员入口」重写，在旧内核上会指向不存在的工具。
 >
-> ⚠️ **Kernel compatibility — this release targets the LATEST kernel only (DSH `>= 0.2.2-rc.2`)**: newer kernels absorb agent-team tooling into the core. Members are created only via `subagent` (optional `agent_preset`; finished children stay in `list_agents` as `inactive`, remain resumable via `send_message`, and survive restarts), `spawn_teammate` is no longer exposed, and the old "team of 16, all busy" precondition is gone. **Use v1.5.10 for older `spawn_teammate`-era kernels (`0.2.2-rc.1`)** — this release's injected law is written for `subagent`-only kernels.
+> ⚠️ **Kernel compatibility — this release is tested against the latest kernel `0.2.3-alpha.2` (requires DSH `>= 0.2.2-rc.2`)**: newer kernels absorb agent-team tooling into the core. Members are created only via `subagent` (optional `agent_preset`; finished children stay in `list_agents` as `inactive`, remain resumable via `send_message`, and survive restarts), `spawn_teammate` is no longer exposed, and the old "team of 16, all busy" precondition is gone. **Use v1.5.10 for older `spawn_teammate`-era kernels (`0.2.2-rc.1`)** — this release's injected law is written for `subagent`-only kernels.
 
 DSH 智能体团队编排器（纯宿主插件，无客户端 UI）。
 
@@ -32,18 +32,18 @@ DSH 智能体团队编排器（纯宿主插件，无客户端 UI）。
 | 状态路由 | `GET /dsh-team-orchestrator/status`（`isLoopback` 守卫） | 只读回环诊断，非 loopback 一律 403 |
 | 本机内容外置 | `<DSH_HOME>/team-orchestrator.local.json`（`loadLocalConfig`） | 预设路由 / 业务域关键词 / profile 名不进发布包 |
 
-## 注入的编排方法论：12 节（单版本，无客户端 UI）
+## 注入的编排方法论：9 节（单版本，无客户端 UI）
 
-口径来自 `LAW_TEXT_TEMPLATE`（`[ "...", ... ].join("\n")`，长度约 4.2 KB）：
+口径来自 `LAW_TEXT_TEMPLATE`（`[ "...", ... ].join("\n")`，长度约 6.0 KB）：
 
 | 口径 | 数值 |
 |---|---|
-| 模板本体 | **4254 UTF-16 字符** / 4254 码点 / 10323 UTF-8 字节 / **71 行** |
+| 模板本体 | **2600 UTF-16 字符** / 2600 码点 / 6181 UTF-8 字节 / **37 行** |
 | 模板内占位符 | 3 种 / 5 处：`@@ROUTES@@` ×1、`@@MAXPAR@@` ×2、`@@MINDISP@@` ×2（**无其它 `@@`**） |
-| 运行时 textLength（本机 8 条预设路由） | **4412**（`gateMaxParallel: 10`）/ **4410**（`: 6`） |
-| 节数 | **12**（〇 ~ 十一） |
+| 运行时 textLength（本机 9 条预设路由） | **2735**（`gateMaxParallel: 10`）/ **2733**（`: 6`） |
+| 节数 | **9**（〇 ~ 八） |
 
-口径复核（不再写死算式，避免散文算式随模板漂移）：直接用 `node scripts/verify.mjs assert` 打印当前实测值 —— 模板本体 **4254** 字符，本机 8 条预设路由、`gateMaxParallel: 10` 时运行时 textLength 实测 **4412**（`: 6` 时 **4410**）；上表数值即为该步输出的实测结果。
+口径复核（不再写死算式，避免散文算式随模板漂移）：在**源码仓库**里跑 `node scripts/law-metrics.mjs` 即可打印上表全部项目（npm 包不含 `scripts/` 与 `test/`，仅源码可取）。该命令当前输出：元素 **37** / 模板本体 **2600** 字符 / **6181** UTF-8 字节 / **37** 行 / 占位符 `@@ROUTES@@`×1、`@@MAXPAR@@`×2、`@@MINDISP@@`×2 / 节数 **9**；本机 9 条预设路由、`gateMaxParallel: 10` 时运行时 textLength 实测 **2735**（`: 6` 时 **2733**）。
 
 本次同版本规则修订（v2）：① 第一节新增「新开代理的固定开销与任务大小无关 → 小任务开新代理必亏」；② 第二节新增 `agent_preset` 白名单提示（报 `selection is disabled` / `must be one of` 就别反复试）；③ 第五节 ④ 上移到 ③ 之后、并压掉「只有必须换预设」那半句重复、补「派活前对一眼上一步派过什么」；④ 第九节任务板降级为「要跨重启才建板」；⑤ 第十一节把「不受此限」改成显式清单（`read`/`glob`/`grep`/`ask_user_question`/`skill`/团队工具/`compress`），并新增 `wait_agent` 使用约束与「不写 todo = 按基础门槛算」兜底。
 
@@ -51,22 +51,21 @@ DSH 智能体团队编排器（纯宿主插件，无客户端 UI）。
 
 本次同版本规则修订（v4，**只留痕、不拦**）：用户在 11-09 就提过「安排任务前执行前需要审批，除非开启无人值守模式」，一直没落到插件里；本轮补上，并顺带记上「子代理不可寻址」。① 第五节新增「`send_message` 的 `target` 只能填 `list_agents` 返回的名字；子代理（`subagent`）的会话 ID 不可寻址，发给它一定报 `not found`」——实测同一会话里发给 `employee-1…employee-13` 共 **27 次全部成功**，发给子代理 UUID 共 **5 次全部 `active teammate "…" not found`**；② 第五节新增 ⑤「派活先报批」：一次派 ≥2 路或新建常驻成员，先用 `ask_user_question` **一次性**问清（不给逐个问、更不许不问就甩出去），三种情形免问（用户说过直接干/无人值守/别问；只派 1 路且纯只读；复用已同意过的同一批成员）；③ 第二节末尾补「生米煮成熟饭最忌讳：派出去就撤不回来（子代理尤其——它跑着时你也叫不动）」；④ 第十一节末尾补「派活前没问过审批的，`gateLog` 会记一条 `approval-missing`（不拦，只留痕）」；⑤ 闸门侧在**同一次** `noteRosterTool()` 调用里加审批记账（不重复遍历事件流）：`ask_user_question` 置位，派活时若没问过且「已派过 ≥1 路 或 本工具是 `spawn_teammate`」才记一条（第 1 路静默通过，避免小任务刷屏），`/status.parallelGate` 增加 `approvalAskedThisTurn` 与 `approvalMissingHits`。**判定链、放行条件、`requiredDispatches` 仍一字未动。**
 
-12 节标题（与 `LAW_TEXT_TEMPLATE` 逐字一致）：
+9 节标题（与 `LAW_TEXT_TEMPLATE` 逐字一致）：
 
-0. 〇、先判，再动手
-1. 一、要不要交出去：两条判据
-2. 二、交给谁：看「能不能反悔」
-3. 三、选谁做：判三件事，顺序不能换
-4. 四、拆了就同时发
-5. 五、先派给有空的人
-6. 六、我只做四件事
-7. 七、名字要能点名
-8. 八、跨会话要能接上
-9. 九、任务板：派了活就要留痕
-10. 十、预设路由
-11. 十一、工具层有一道硬门（执行保障，不改变上面的方法）
+0. 〇 判定
+1. 一 委派判据
+2. 二 成员（子代理即成员，同一对象）
+3. 三 成员池算法（每次分派照此执行）
+4. 四 路数与发出
+5. 五 本会话职责
+6. 六 任务板
+7. 七 预设路由
+8. 八 工具层门禁
 
 各节要点（择要）：
+
+> ⚠️ **状态说明：以下条目为 v1.3.x 时代「12 节」口径的历史设计说明**（旧节名：〇 先判再动手 / 一 要不要交出去 … 十一 工具层有一道硬门）。现行注入词是 **9 节**（〇 判定 / 一 委派判据 / 二 成员 / 三 成员池算法 / 四 路数与发出 / 五 本会话职责 / 六 任务板 / 七 预设路由 / 八 工具层门禁），逐字正文以 `LAW_TEXT_TEMPLATE` 为准。本节只作设计意图参考，节名与编号不对应当前模板，待专门一轮重写。
 
 - **〇 先判再动手**：先在心里问三句（做错了要不要叫停/改口？能同时做吗？该我做还是交出去？）。分类不占工具调用，但**每轮第一个工具调用仍是 `todo_write`**，第一份清单就该是分好类的。
 - **一 要不要交出去（两条判据）**：**剂量** —— 一句话能答完 / 一两次工具调用能落地（读一个文件、查一个参数、改一行字、回一句话）→ 零碎活自己做，别占人、别开子代理；**性质** —— 不可逆、做完就安心（查资料、核参数、收集信息、既定事实）→ 可交出去、适合并行，可能返工、要边做边聊、会中途变向 → 留主线或交能对话的成员；要读一堆材料 / 跨多文件 / 跑多轮 / 等很久 → 一律交出去。
@@ -337,7 +336,7 @@ config:
 | `parallelGate.noTodoFallbackHits` | **1.4.0 起仅历史兼容计数、不参与判定**（1.3.x 曾用「从未写 todo → 回落基础门槛」语义） |
 | `parallelGate.lastTodoArgsSeen` | 是否已捕获到最近一次 `todo_write` 参数 |
 | `parallelGate.trackedSessions` / `sessions[]` | 追踪中的会话，及各会话 `dispatched` / `required` / `parallelTodos` / `todoTotal` / `kind` / `singleStep` |
-| `section.name` / `order` / `textLength` | 注入段的段名、order 与**运行时字符长度**（本机 8 条路由 + 上限 10 = **4412**；上限 6 时为 **4410**） |
+| `section.name` / `order` / `textLength` | 注入段的段名、order 与**运行时字符长度**（本机 9 条路由 + 上限 10 = **2735**；上限 6 时为 **2733**） |
 | `parallelGate.dispatchHistogram` | 每 step 派活路数直方图（`0` / `1` / `2` / `3plus`），**仅观测** |
 | `parallelGate.serialSuspect` | 「有并行契约但单 step 峰值不足」的累计次数，**仅观测** |
 | `parallelGate.badNameHits` | 成员命名不合规（非「员工N号」）的累计命中次数，**仅观测** |
@@ -372,7 +371,7 @@ config:
 ## 边界与已知限制
 
 - 零写入、零 `spawn`、零联网、零遥测：只读取 profile 的 `package.json` 与 `<DSH_HOME>/team-orchestrator.local.json`，唯一副作用是常驻 prompt 段 + 一条回环状态路由。
-- 注入有真实成本：每条会话的系统提示多出 **4412 个 UTF-16 字符**（本机 8 条预设路由 + `gateMaxParallel: 10` 实测；模板本体 4,254 字符 / 10,323 UTF-8 字节），相当于每轮都随行一份方法论。
+- 注入有真实成本：每条会话的系统提示多出 **2735 个 UTF-16 字符**（本机 9 条预设路由 + `gateMaxParallel: 10` 实测；模板本体 2,600 字符 / 6,181 UTF-8 字节），相当于每轮都随行一份方法论。
 - `spawn_teammate` 不能指定预设（成员继承当前预设）；`subagent` / `subagent_fork` 才能指定，但 `subagent` 不在成员花名册。
 - `maxMembers` 是**累计创建数**（含失败）：官方默认 16，本机 1.1.2 起也设为 16（此前实测 8）；最终仍以实际报错 `Team member limit N reached` 里的 N 为准；inactive 成员不释放名额。
 - 硬门只管「当前 step 有没有真派活 / 有没有在同一步内按声明的并行数一次派满」，不判断任务质量、不判断派给谁最合适。
@@ -381,6 +380,10 @@ config:
 
 | 版本 | 日期 | 要点 |
 |---|---|---|
+| 1.5.18 | 2026-12-03 | **修 1.5.15～1.5.17 的表述错误**：「带预设」不能当不可复用判据（子代理默认继承主会话预设，按「有无预设」筛会把 R 清成 0，且与「二 成员·成员一律带预设」自相矛盾）→ 三·3 判据改为「**是否有别于主会话的预设**」；三·4 不可复用清单同步改「显式换过预设」，并补总纲「判据是任务之间有无继承关系，与『有无预设』『查还是写』都无关」 |
+| 1.5.17 | 2026-12-03 | 补建公式改用**可复用池 R**：三·3 拆「两个池」（`running` = 不可用池 / `inactive` ≠ 可用，须过判据筛出 R）；三·4 给出唯一可操作判据问法（「要不要先解释一句『上次是那种情况』」）+ 可复用 / 不可复用两组清单；三·5 `差额 = N − R`；三·7 补「闲置不构成下一轮可用的理由」 |
+| 1.5.16 | 2026-12-03 | **不等在跑成员**：三·3 写明 `running` 不算可用资源、绝不等它；三·5 补建公式不扣在跑成员；三·4 加只读查阅专项（同批多个只读任务 R 不够就当场新建并在同一 step 一并发出，禁止排队等）；顺带修 README「12 节」实为 9 节 + 数值全过时，新增 `scripts/law-metrics.mjs` 纯文本度量脚本 |
+| 1.5.15 | 2026-12-03 | **委派体量门槛 80 → 30 行**（注入词与硬门拒绝文案同步）；成员复用条款收窄（唤醒≠可复用）；README 描述实测校准（36 行 / 约 1,830 字符） |
 | 1.4.0 | 2026-11-12 | 判定链改为标记驱动三档；删除一次开团机制；修重启前禁派 subagent 死代码；只读 pwsh 白名单 fail-closed；新增 verify.mjs 与两个测试套（96→126） |
 | 1.3.3 | 2026-11-11 | 闸门计数修正（四条均**首次发布于 1.3.3**，已发布的 1.3.2 不含）：**F1** `send_message` 计入派活路数（新增 `DISPATCH_TOOLS`）；**F3** 放行改「本 turn 内单步峰值」（`turnMaxStepDispatch`）；**F4** `spawn_teammate` 前置复用校验（最近一次 `list_agents` 在 120 秒内且有空闲即拒，花名册缺失/过期也拒）；**F5** 拒绝文案直接点名空闲成员。另含 **F2** `wait_agent` 跨 turn 判定：新增按会话粘住的 `sessionDispatchSeen`（`turn/start` **不清空**），本会话任一刻真派过活即放行；**#7** 命名档下 `local.json` 的显式键可覆盖 preset（判据 `hasOwnProperty`，写 `false` / `0` / `"off"` 也算提供；非法值不覆盖；`maxMembers` / `maxActiveSubagents` 故意不纳入）＋ `/status` 的 `gateLog` 条目补 `released`（wait 分支给 `f2` / `warn` / `deny`，其余给 `null`）、新增 `tiers.overriddenKeys`；`test\` 五个文件实测 **96/96**（`gate-b` 28 / `gate-maxparallel` 16 / `singlestep-first` 7 / `gate-f1f3f4f5` 27 / `config-tier-spawnreuse` 18，核对时刻 2026-11-11 16:41，代码冻结后的终值）；B5「同一个活不要重复派」写进 README 第五节要点；文档口径订正（`routeLine` 实测 **185**、`@@MINDISP@@` **11** 字符） |
 | 1.3.2 | 2026-11-11 | 查花名册留痕 + 派活先报批（**只留痕，绝不拦截**）：新增 `parallelGate.rosterHintHits`（`roster-not-checked`）/ `approvalMissingHits`（approval-missing，第 1 路静默通过）/ `approvalAskedThisTurn`，计数点在总开关之前、闸门关着也照记；注入正文 61 → **65 段**（3,305 → **3,709** 字符）—— `list_agents` 提为固定开场动作、新增 ④「派活先报批」、补「子代理会话 ID 不可寻址」；同批修复 CHANGELOG 1.3.1 节 4 处控制字符吞字。判定链一字未改 |
